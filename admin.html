@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANYTIME ADMIN PANEL</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #03642b, #089432);
+    color: #fff;
+    margin: 0;
+    padding: 0;
+  }
+  .container {
+    width: 95%;
+    max-width: 450px;
+    margin: 20px auto;
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 15px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+  }
+  h2, h3 {
+    text-align: center;
+  }
+  input, button {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  input {
+    background: #fff;
+  }
+  button {
+    background: #0b6e2d;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #045a22;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background: rgba(255,255,255,0.1);
+    font-size: 0.9rem;
+  }
+  th, td {
+    border-bottom: 1px solid rgba(255,255,255,0.3);
+    padding: 8px;
+    text-align: left;
+  }
+  td input {
+    width: 80px;
+    padding: 5px;
+    font-size: 0.9rem;
+  }
+  .hidden {
+    display: none;
+  }
+  .taskBox {
+    background: rgba(255,255,255,0.15);
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="adminLogin">
+  <h2>Admin Login</h2>
+  <input type="text" id="adminUser" placeholder="Username">
+  <input type="password" id="adminPass" placeholder="Password">
+  <button onclick="adminLogin()">Login</button>
+</div>
+
+<div class="container hidden" id="dashboard">
+  <h2>ANYTIME ADMIN PANEL (ADMIN KWIZERA & LAWRENCE)</h2>
+  <div style="display:flex;justify-content:space-around;flex-wrap:wrap;">
+    <button onclick="showSection('users')">Users</button>
+    <button onclick="showSection('tasks')">Tasks</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- USERS SECTION -->
+  <div id="users" class="section">
+    <h3>All Users</h3>
+    <table id="userTable">
+      <tr><th>Name</th><th>Phone</th><th>Balance</th><th>Edit</th></tr>
+    </table>
+  </div>
+
+  <!-- TASKS SECTION -->
+  <div id="tasks" class="section hidden">
+    <h3>Submitted Tasks</h3>
+    <div id="taskList"></div>
+  </div>
+</div>
+
+<script>
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "1234"; // Change this password later!
+
+function adminLogin() {
+  const u = document.getElementById('adminUser').value.trim();
+  const p = document.getElementById('adminPass').value.trim();
+  if (u === ADMIN_USER && p === ADMIN_PASS) {
+    document.getElementById('adminLogin').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+    loadUsers();
+    loadTasks();
+  } else {
+    alert("Invalid credentials!");
+  }
+}
+
+function logout() {
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('adminLogin').classList.remove('hidden');
+}
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function loadUsers() {
+  const table = document.getElementById('userTable');
+  table.innerHTML = "<tr><th>Name</th><th>Phone</th><th>Balance</th><th>Edit</th></tr>";
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    try {
+      const u = JSON.parse(localStorage.getItem(key));
+      if (u && u.phone && u.name) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${u.name}</td>
+          <td>${u.phone}</td>
+          <td><input type="number" id="bal_${u.phone}" value="${u.balance || 0}"></td>
+          <td><button onclick="updateBalance('${u.phone}')">Save</button></td>
+        `;
+        table.appendChild(row);
+      }
+    } catch {}
+  }
+}
+
+function updateBalance(phone) {
+  const userData = JSON.parse(localStorage.getItem(phone));
+  if (userData) {
+    const newBal = parseInt(document.getElementById(`bal_${phone}`).value);
+    userData.balance = newBal;
+    localStorage.setItem(phone, JSON.stringify(userData));
+    alert("Balance updated!");
+  }
+}
+
+function loadTasks() {
+  const div = document.getElementById('taskList');
+  div.innerHTML = '';
+  const tasks = JSON.parse(localStorage.getItem("submittedTasks") || "[]");
+  if (tasks.length === 0) {
+    div.innerHTML = "<p>No tasks submitted yet.</p>";
+  } else {
+    tasks.forEach((t, i) => {
+      const box = document.createElement('div');
+      box.className = "taskBox";
+      box.innerHTML = `
+        <p><b>User:</b> ${t.user}</p>
+        <p><b>Plan:</b> ${t.plan}</p>
+        <p><b>Links:</b></p>
+        ${t.links.map(l => `<a href="${l}" target="_blank">${l}</a><br>`).join('')}
+      `;
+      div.appendChild(box);
+    });
+  }
+}
+</script>
+
+</body>
+</html>
